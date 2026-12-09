@@ -3,6 +3,7 @@ import AVFoundation
 import Carbon.HIToolbox
 import ServiceManagement
 import SwiftUI
+import Transcribe
 
 // MARK: - Palette
 //
@@ -89,8 +90,8 @@ struct WindowActions {
     var beginHotKeyRecording: () -> Void = {}
     var endHotKeyRecording: () -> Void = {}
     var changeHotKey: (HotKeyChord) -> Bool = { _ in false }
-    var setModel: (ParakeetModel) -> Void = { _ in }
-    var downloadModel: (ParakeetModel) -> Void = { _ in }
+    var setModel: (TranscriptionModel) -> Void = { _ in }
+    var downloadModel: (TranscriptionModel) -> Void = { _ in }
     var openNotes: () -> Void = {}
     var openAudio: () -> Void = {}
     var revealModels: () -> Void = {}
@@ -223,7 +224,7 @@ final class PonteWindowModel: ObservableObject {
     }
 
     func setLanguage(_ code: String) { Settings.language = code; language = code }
-    func setModel(_ m: ParakeetModel) { actions.setModel(m); model = m }
+    func setModel(_ m: TranscriptionModel) { actions.setModel(m); model = m }
 
     // MARK: the recorder
 

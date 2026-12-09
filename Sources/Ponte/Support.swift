@@ -1,4 +1,5 @@
 import Foundation
+import Transcribe
 
 // MARK: - Paths
 
@@ -79,7 +80,7 @@ enum Settings {
             SettingKey.language: "en",
             SettingKey.autoPaste: true,
             SettingKey.keepAudio: false,
-            SettingKey.parakeetModel: ParakeetModel.ultra.rawValue,
+            SettingKey.parakeetModel: TranscriptionModel.ultra.rawValue,
         ])
     }
 
@@ -109,8 +110,8 @@ enum Settings {
         set { UserDefaults.standard.set(newValue ?? "", forKey: SettingKey.inputDeviceUID) }
     }
 
-    static var parakeetModel: ParakeetModel {
-        get { ParakeetModel(rawValue: UserDefaults.standard.string(forKey: SettingKey.parakeetModel) ?? "") ?? .ultra }
+    static var parakeetModel: TranscriptionModel {
+        get { TranscriptionModel(rawValue: UserDefaults.standard.string(forKey: SettingKey.parakeetModel) ?? "") ?? .ultra }
         set { UserDefaults.standard.set(newValue.rawValue, forKey: SettingKey.parakeetModel) }
     }
 

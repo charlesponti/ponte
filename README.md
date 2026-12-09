@@ -40,7 +40,7 @@ Installed at `/Applications/Ponte.app`. Lives in the menu bar (no Dock icon).
 | `Sources/Ponte/main.swift` | entry point + CLI modes (`--record`, `--transcribe`, `--bench`, `--download`, `--selftest`, `--devices`) |
 | `Sources/Ponte/AppDelegate.swift` | menu bar item, menu, hotkey → record → transcribe → paste flow |
 | `Sources/Ponte/Recorder.swift` | mic capture straight to 16 kHz mono 16-bit WAV (what the engine wants) |
-| `Sources/Ponte/ParakeetEngine.swift` | the FluidAudio/CoreML engine, plus `AsrEngine`, the single entry point |
+| `Sources/Ponte/AsrEngine.swift` | thin adapter over the shared Parakeet engine (the standalone `transcribe` package, also used by Thames) |
 | `Sources/Ponte/Transcriber.swift` | `Result`, and the note format — markdown whose frontmatter carries engine, timings and confidence |
 | `Sources/Ponte/Orb.swift` | the orb: lattice, projection, depth layers, and the whole lifecycle spec (`HudSpec`) |
 | `Sources/Ponte/HUD.swift` | the floating squircle, its collapse animation, and the offscreen renderer |

@@ -3,6 +3,7 @@ import AVFoundation
 import CoreGraphics
 import ServiceManagement
 import Sparkle
+import Transcribe
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpdaterDelegate {
     private var statusItem: NSStatusItem!
@@ -265,7 +266,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         enginePreparationID = preparationID
         let note = "Getting the speech model"
 
-        let report: (String) -> Void = { [weak self] message in
+        let report: @Sendable (String) -> Void = { [weak self] message in
             let percent = Readiness.percent(in: message)
             DispatchQueue.main.async {
                 guard let self, self.enginePreparationID == preparationID,
@@ -275,7 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             }
         }
 
-        if ParakeetEngine.shared.isInstalled(model) {
+        if TranscriptionEngine.shared.isInstalled(model) {
             if showProgress {
                 setReadiness(.preparing(percent: nil, note: "Loading \(model.shortLabel)"))
             } else {
@@ -284,7 +285,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
             }
             DispatchQueue.global(qos: .utility).async { [weak self] in
                 do {
-                    try ParakeetEngine.shared.preload(model: model, progress: showProgress ? report : nil)
+                    try TranscriptionEngine.shared.preloadSync(model: model, progress: showProgress ? report : nil)
                     if showProgress {
                         DispatchQueue.main.async {
                             guard let self, self.enginePreparationID == preparationID,
@@ -310,8 +311,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         vlog("parakeet models missing for \(model.shortLabel) — fetching before any dictation")
         DispatchQueue.global(qos: .utility).async { [weak self] in
             do {
-                try ParakeetEngine.shared.download(model: model, progress: report)
-                try ParakeetEngine.shared.preload(model: model, progress: report)
+                try TranscriptionEngine.shared.downloadSync(model: model, progress: report)
+                try TranscriptionEngine.shared.preloadSync(model: model, progress: report)
                 DispatchQueue.main.async {
                     guard let self, self.enginePreparationID == preparationID,
                           Settings.parakeetModel == model else { return }
@@ -781,21 +782,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         let sub = NSMenu()
         sub.autoenablesItems = false
 
-        for model in ParakeetModel.allCases {
-            let installed = ParakeetEngine.shared.isInstalled(model)
+        for model in TranscriptionModel.allCases {
+            let installed = TranscriptionEngine.shared.isInstalled(model)
             let title = installed ? model.label : "\(model.label) — not downloaded"
             sub.addItem(check(title, Settings.parakeetModel == model,
-                              #selector(selectParakeetModel(_:)), represented: model.rawValue))
+                              #selector(selectTranscriptionModel(_:)), represented: model.rawValue))
         }
 
         sub.addItem(.separator())
         let current = Settings.parakeetModel
-        if ParakeetEngine.shared.isInstalled(current) {
+        if TranscriptionEngine.shared.isInstalled(current) {
             sub.addItem(item("Unload Parakeet from memory", #selector(unloadParakeet), nil))
         } else {
             sub.addItem(item("Download \(current.shortLabel) now", #selector(downloadParakeet), nil))
         }
-        sub.addItem(item("Reveal Parakeet Models Folder", #selector(openParakeetModels), nil))
+        sub.addItem(item("Reveal Parakeet Models Folder", #selector(openTranscriptionModels), nil))
 
         parent.submenu = sub
         return parent
@@ -968,7 +969,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         actions.downloadModel = { [weak self] model in self?.downloadModel(model) }
         actions.openNotes = { [weak self] in self?.openNotes() }
         actions.openAudio = { [weak self] in self?.openAudio() }
-        actions.revealModels = { [weak self] in self?.openParakeetModels() }
+        actions.revealModels = { [weak self] in self?.openTranscriptionModels() }
         actions.editVocabulary = { [weak self] in self?.editVocabulary() }
         actions.checkForUpdates = { [weak self] in self?.checkForUpdates() }
         actions.grantMicrophone = { [weak self] in self?.requestMic() }
@@ -1080,18 +1081,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         promptAccessibility()
     }
 
-    @objc private func selectParakeetModel(_ sender: NSMenuItem) {
+    @objc private func selectTranscriptionModel(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String,
-              let model = ParakeetModel(rawValue: raw) else { return }
+              let model = TranscriptionModel(rawValue: raw) else { return }
         useModel(model)
     }
 
     /// Switch the model: persist, drop the resident one, then warm the new one behind the HUD. Shared by the menu
     /// and the window so a switch behaves the same however it was asked for.
-    func useModel(_ model: ParakeetModel) {
+    func useModel(_ model: TranscriptionModel) {
         guard model != Settings.parakeetModel else { return }
         Settings.parakeetModel = model
-        ParakeetEngine.shared.unload()
+        TranscriptionEngine.shared.unload()
         vlog("parakeet model set to \(model.shortLabel)")
         prepareEngine(showProgress: true)
     }
@@ -1100,11 +1101,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
         downloadModel(Settings.parakeetModel)
     }
 
-    func downloadModel(_ model: ParakeetModel) {
+    func downloadModel(_ model: TranscriptionModel) {
         hudProgress("Downloading \(model.shortLabel)…")
         DispatchQueue.global(qos: .utility).async { [weak self] in
             do {
-                try ParakeetEngine.shared.download(model: model) { message in
+                try TranscriptionEngine.shared.downloadSync(model: model) { message in
                     DispatchQueue.main.async { self?.hudProgress(message) }
                 }
                 DispatchQueue.main.async { self?.hud.showDone("\(model.shortLabel) ready ✓") }
@@ -1116,12 +1117,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, SPUUpd
     }
 
     @objc private func unloadParakeet() {
-        ParakeetEngine.shared.unload()
+        TranscriptionEngine.shared.unload()
         Shell.notify("Ponte", "Parakeet models unloaded from memory.")
     }
 
-    @objc private func openParakeetModels() {
-        NSWorkspace.shared.open(ParakeetEngine.shared.modelsRoot)
+    @objc private func openTranscriptionModels() {
+        NSWorkspace.shared.open(TranscriptionEngine.shared.modelsRoot)
     }
 
     @objc private func selectLanguage(_ sender: NSMenuItem) {

@@ -3,7 +3,8 @@ import Foundation
 /// The result of a transcription, and the note format it is written into.
 ///
 /// The child process that used to live here — whisper.cpp, driven through `Shell.run` — is gone. Transcription
-/// now happens in-process on the Neural Engine; see `ParakeetEngine` and `AsrEngine`.
+/// now happens in-process on the Neural Engine; see `AsrEngine`, a thin adapter over
+/// the shared transcription engine in the Transcribe package.
 enum Transcriber {
     struct Result {
         let text: String

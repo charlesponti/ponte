@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import Transcribe
 
 // MARK: - Dictations
 
@@ -381,8 +382,8 @@ struct SpeechPane: View {
             Text("MODEL").font(.system(size: 10)).tracking(1.1).foregroundStyle(UI.ink3).padding(.bottom, 6)
 
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(ParakeetModel.allCases), id: \.self) { m in
-                    let installed = ParakeetEngine.shared.isInstalled(m)
+                ForEach(Array(TranscriptionModel.allCases), id: \.self) { m in
+                    let installed = TranscriptionEngine.shared.isInstalled(m)
                     Button { model.setModel(m) } label: {
                         HStack(spacing: 10) {
                             Circle()

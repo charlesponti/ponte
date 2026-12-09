@@ -1,6 +1,7 @@
 import AppKit
 import XCTest
 @testable import Ponte
+import Transcribe
 
 /// Paths, notes and the hotkey: the parts that touch the outside world, kept honest by tests.
 final class SupportTests: XCTestCase {
@@ -126,13 +127,13 @@ final class SupportTests: XCTestCase {
     // whisper.cpp was removed and the engine dimension with it, so what is worth asserting is that the model
     // names are distinct and that a stored one loads back as itself.
 
-    func testParakeetModelsAreLabelled() {
-        for model in ParakeetModel.allCases {
-            XCTAssertEqual(ParakeetModel(rawValue: model.rawValue), model,
+    func testTranscriptionModelsAreLabelled() {
+        for model in TranscriptionModel.allCases {
+            XCTAssertEqual(TranscriptionModel(rawValue: model.rawValue), model,
                            "a stored model name must load back as itself")
             XCTAssertFalse(model.shortLabel.isEmpty)
         }
-        XCTAssertEqual(ParakeetModel.allCases.count, 4, "ultra, v3, v2, redux")
-        XCTAssertNotEqual(ParakeetModel.ultra.shortLabel, ParakeetModel.v3.shortLabel)
+        XCTAssertEqual(TranscriptionModel.allCases.count, 4, "ultra, v3, v2, redux")
+        XCTAssertNotEqual(TranscriptionModel.ultra.shortLabel, TranscriptionModel.v3.shortLabel)
     }
 }

@@ -2,6 +2,7 @@ import AppKit
 import SwiftUI
 import WaveformCore
 import WaveformUI
+import Transcribe
 import AVFoundation
 import Foundation
 
@@ -15,6 +16,8 @@ import Foundation
 //   Ponte --selftest 5    → record 5s from the mic and transcribe it (end-to-end check)
 
 let argv = CommandLine.arguments
+
+AsrEngine.installLogging()
 
 /// Every flag and command this CLI accepts, so anything else can be refused rather than ignored.
 ///
@@ -70,7 +73,7 @@ func usage() {
       Ponte --icon-sheet <out.png>      every mark at every size
       Ponte --help
 
-    Parakeet (CoreML/ANE) models live in \(ParakeetEngine.shared.installPath(.ultra).path)
+    Parakeet (CoreML/ANE) models live in \(TranscriptionEngine.shared.installPath(.ultra).path)
     Notes are written to \(AppPaths.transcripts.path)
     """)
 }
@@ -91,7 +94,7 @@ func listDevices() {
     if let pin = pinned, !AudioInputs.available().contains(where: { $0.uid == pin }) {
         print("  ! the pinned microphone (\(pin)) is not connected — take from the system default")
     }
-    print("speech model: \(ParakeetEngine.shared.installPath(Settings.parakeetModel).path)")
+    print("speech model: \(TranscriptionEngine.shared.installPath(Settings.parakeetModel).path)")
 }
 
 /// Record synchronously, spinning a run loop so AVAudioRecorder can do its work.
@@ -260,7 +263,7 @@ where T.RawValue == String {
     return parsed
 }
 
-func engineFlags() -> (ParakeetModel, String) {
+func engineFlags() -> (TranscriptionModel, String) {
     (checkedFlag("--parakeet-model", Settings.parakeetModel),
      value(of: "--language") ?? Settings.language)
 }
@@ -335,19 +338,19 @@ func runCLI() -> Int32? {
         }
 
     case "--download":
-        let requested = argv.count > 2 && argv[2] != "all" ? [argv[2]] : ParakeetModel.allCases.map { $0.rawValue }
+        let requested = argv.count > 2 && argv[2] != "all" ? [argv[2]] : TranscriptionModel.allCases.map { $0.rawValue }
         for name in requested {
-            guard let model = ParakeetModel(rawValue: name) else {
+            guard let model = TranscriptionModel(rawValue: name) else {
                 print("unknown parakeet model: \(name) (try ultra, v3, v2, redux)"); return 2
             }
-            if ParakeetEngine.shared.isInstalled(model) {
-                print("\(model.shortLabel): already installed at \(ParakeetEngine.shared.installPath(model).path)")
+            if TranscriptionEngine.shared.isInstalled(model) {
+                print("\(model.shortLabel): already installed at \(TranscriptionEngine.shared.installPath(model).path)")
                 continue
             }
             print("downloading \(model.shortLabel)…")
             do {
-                try ParakeetEngine.shared.download(model: model) { message in print("  \(message)") }
-                print("\(model.shortLabel): ready at \(ParakeetEngine.shared.installPath(model).path)")
+                try TranscriptionEngine.shared.downloadSync(model: model) { message in print("  \(message)") }
+                print("\(model.shortLabel): ready at \(TranscriptionEngine.shared.installPath(model).path)")
             } catch {
                 print("\(model.shortLabel): failed — \(error.localizedDescription)")
                 return 1
@@ -365,13 +368,12 @@ func runCLI() -> Int32? {
         let (benchModel, benchLang) = engineFlags()
         print("file: \(file.lastPathComponent)  \(String(format: "%.2f", seconds))s  \(bytes / 1024) KB  language=\(benchLang)")
         print("parakeet (Neural Engine):")
-        for model in ParakeetModel.allCases {
-            let installed = ParakeetEngine.shared.isInstalled(model)
+        for model in TranscriptionModel.allCases {
+            let installed = TranscriptionEngine.shared.isInstalled(model)
             if installed || model == benchModel {
                 bench("parakeet \(model.shortLabel)", runs: 3, audioSeconds: seconds) {
-                    try ParakeetEngine.shared.transcribe(wav: file, model: model,
-                                                         language: ParakeetEngine.languageHint(benchLang),
-                                                         progress: nil)
+                    try AsrEngine.transcribe(wav: file, parakeetModel: model,
+                                             language: benchLang, progress: nil)
                 }
             } else {
                 print("  parakeet \(model.shortLabel): not downloaded (Ponte --download \(model.rawValue))")
