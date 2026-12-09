@@ -14,7 +14,7 @@ let package = Package(
         // The shared transcription engine (also Thames's European pack;
         // Parakeet inside today, name kept engine-agnostic). FluidAudio
         // comes in transitively through it.
-        .package(url: "https://github.com/charlesponti/transcribe.git", from: "0.1.0"),
+        .package(url: "https://github.com/ponti-studios/transcribe.git", from: "0.1.0"),
         // Updates. The one network request the app makes, and only to fetch its own appcast — see #6. Sparkle's
         // product is a prebuilt binary target, so this pulls a signed framework rather than compiling one.
         .package(url: "https://github.com/sparkle-project/Sparkle", from: "2.6.0"),
