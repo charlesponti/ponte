@@ -1,5 +1,8 @@
 # Ponte
 
+> **Moved and archived:** Ponte now lives in the [Thames repo](https://github.com/ponti-studios/Thames) under `mac/`, next to the iOS app it shares ThamesCore and the transcribe engine with. Releases continue from there. This repo is kept read-only for history.
+
+
 Push-to-talk dictation for macOS. Press a hotkey, talk, and the text appears at your cursor.
 Everything runs on your Mac — no network calls, no account, no subscription.
 
